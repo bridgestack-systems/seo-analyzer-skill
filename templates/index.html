@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEO Analyzer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ===== HERO / INPUT ===== -->
+<header class="hero">
+  <div class="hero-inner">
+    <div class="logo">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      SEO Analyzer
+    </div>
+    <p class="hero-sub">Instantly audit any webpage's SEO health — free, no sign-up required.</p>
+
+    <form id="analyzeForm" class="search-bar" novalidate>
+      <input
+        type="url"
+        id="urlInput"
+        placeholder="https://example.com"
+        autocomplete="off"
+        required
+      />
+      <button type="submit" id="analyzeBtn">
+        <span class="btn-text">Analyze</span>
+        <span class="btn-spinner hidden"></span>
+      </button>
+    </form>
+    <p id="inputError" class="input-error hidden"></p>
+  </div>
+</header>
+
+<!-- ===== PROGRESS ===== -->
+<div id="progressSection" class="progress-section hidden">
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+  <p class="progress-label" id="progressLabel">Fetching page…</p>
+</div>
+
+<!-- ===== RESULTS ===== -->
+<main id="results" class="results hidden">
+
+  <!-- Top bar -->
+  <div class="results-header container">
+    <div class="analyzed-url">
+      <span class="label">Analyzed:</span>
+      <a id="analyzedUrl" href="#" target="_blank" rel="noopener"></a>
+    </div>
+    <div class="load-time-badge">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span id="loadTime"></span>
+    </div>
+  </div>
+
+  <!-- Score + breakdown -->
+  <section class="score-section container">
+    <div class="score-card">
+      <canvas id="scoreGauge" width="180" height="180"></canvas>
+      <div class="score-overlay">
+        <span id="scoreNumber" class="score-number">0</span>
+        <span class="score-label">/ 100</span>
+      </div>
+      <p id="scoreRating" class="score-rating"></p>
+    </div>
+
+    <div class="breakdown-grid">
+      <div class="breakdown-card" id="bd-technical">
+        <div class="bd-icon technical-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
+        <div>
+          <p class="bd-name">Technical SEO</p>
+          <p class="bd-score" id="bd-technical-score">—</p>
+        </div>
+        <div class="bd-bar-wrap"><div class="bd-bar" id="bd-technical-bar"></div></div>
+      </div>
+
+      <div class="breakdown-card" id="bd-content">
+        <div class="bd-icon content-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </div>
+        <div>
+          <p class="bd-name">Content Quality</p>
+          <p class="bd-score" id="bd-content-score">—</p>
+        </div>
+        <div class="bd-bar-wrap"><div class="bd-bar" id="bd-content-bar"></div></div>
+      </div>
+
+      <div class="breakdown-card" id="bd-links">
+        <div class="bd-icon links-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </div>
+        <div>
+          <p class="bd-name">Link Analysis</p>
+          <p class="bd-score" id="bd-links-score">—</p>
+        </div>
+        <div class="bd-bar-wrap"><div class="bd-bar" id="bd-links-bar"></div></div>
+      </div>
+
+      <div class="breakdown-card" id="bd-media">
+        <div class="bd-icon media-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </div>
+        <div>
+          <p class="bd-name">Media &amp; Accessibility</p>
+          <p class="bd-score" id="bd-media-score">—</p>
+        </div>
+        <div class="bd-bar-wrap"><div class="bd-bar" id="bd-media-bar"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detail panels -->
+  <section class="details container">
+
+    <!-- Technical -->
+    <div class="panel">
+      <h2 class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Technical SEO
+      </h2>
+      <div class="meta-rows">
+        <div class="meta-row">
+          <span class="meta-label">Page Title</span>
+          <span id="titleText" class="meta-value mono"></span>
+          <span id="titleLen" class="meta-badge"></span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Meta Description</span>
+          <span id="metaText" class="meta-value mono"></span>
+          <span id="metaLen" class="meta-badge"></span>
+        </div>
+        <div class="checklist" id="technicalChecklist"></div>
+      </div>
+    </div>
+
+    <!-- Headings -->
+    <div class="panel">
+      <h2 class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h8m-8 6h16"/></svg>
+        Heading Structure
+      </h2>
+      <div id="headingsList" class="headings-list"></div>
+    </div>
+
+    <!-- Content -->
+    <div class="panel">
+      <h2 class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Content Quality
+      </h2>
+      <p class="stat-row">Word count: <strong id="wordCount"></strong></p>
+      <p class="panel-subtitle">Top Keywords</p>
+      <div id="keywordBars" class="keyword-bars"></div>
+    </div>
+
+    <!-- Links -->
+    <div class="panel">
+      <h2 class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        Link Analysis
+      </h2>
+      <div class="link-stats">
+        <div class="link-stat-card">
+          <span class="link-stat-num" id="internalLinks">0</span>
+          <span class="link-stat-label">Internal Links</span>
+        </div>
+        <div class="link-stat-card">
+          <span class="link-stat-num" id="externalLinks">0</span>
+          <span class="link-stat-label">External Links</span>
+        </div>
+        <div class="link-stat-card">
+          <span class="link-stat-num" id="noAnchorLinks">0</span>
+          <span class="link-stat-label">No Anchor Text</span>
+        </div>
+      </div>
+      <canvas id="linkChart" height="140"></canvas>
+    </div>
+
+    <!-- Images -->
+    <div class="panel">
+      <h2 class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        Images &amp; Alt Text
+      </h2>
+      <p class="stat-row">Total images: <strong id="totalImages"></strong></p>
+      <p class="stat-row">Missing alt text: <strong id="missingAlt"></strong></p>
+      <canvas id="altChart" height="140"></canvas>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="panel panel-full recommendations-panel">
+      <h2 class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Actionable Recommendations
+      </h2>
+      <ul id="recommendationsList" class="recommendations-list"></ul>
+      <p id="noIssues" class="no-issues hidden">No major issues found — great job!</p>
+    </div>
+
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>SEO Analyzer &mdash; powered by Flask &amp; BeautifulSoup4</p>
+</footer>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
